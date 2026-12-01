@@ -89,15 +89,20 @@ def build_word_timeline(vtt_text):
         if not lines or not TS_LINE_RE.match(lines[0]):
             continue
         start = TS_LINE_RE.match(lines[0]).group(1)
-        text_lines = lines[1:]
+
+        text_lines = [l for l in lines[1:] if l.strip()]
         if not text_lines:
             continue
-        last = text_lines[-1]
-        if last.strip() == "":
-            continue
 
-        cur = parse_last_line(last, start)
+        # Parse ALL lines in the cue, not just the last one. Lines already
+        # emitted by earlier cues are removed by the overlap check below;
+        # lines that were never emitted (like a top line that only ever
+        # appears in this cue) are now kept.
+        cur = []
+        for line in text_lines:
+            cur.extend(parse_last_line(line, start))
         cur_plain = [w for w, _ in cur]
+
 
         max_k = min(len(emitted_plain), len(cur_plain))
         k = 0
